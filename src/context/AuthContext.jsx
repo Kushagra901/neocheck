@@ -1,7 +1,5 @@
 import React, { createContext, useState, useContext, useEffect } from 'react';
 import toast from 'react-hot-toast';
-import useLocalStorage from '../hooks/useLocalStorage.js';
-import { getUserByEmail, getUserHistory } from '../utils/demoData.js';
 
 const AuthContext = createContext();
 
@@ -14,78 +12,98 @@ export const useAuth = () => {
 };
 
 export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useLocalStorage('user', null);
+  const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [users, setUsers] = useLocalStorage('users', []);
 
-  // Check authentication status on mount
-  useEffect(() => {
-    const checkAuth = async () => {
-      try {
-        // Simulate loading
-        await new Promise(resolve => setTimeout(resolve, 500));
-        
-        const token = localStorage.getItem('auth_token');
-        const rememberedUser = localStorage.getItem('rememberedUser');
-        
-        if (token && rememberedUser) {
-          const userData = JSON.parse(rememberedUser);
-          setUser(userData);
-          console.log('Restored user session:', userData.email);
-        } else {
-          // Clear any partial session data
-          localStorage.removeItem('auth_token');
-          localStorage.removeItem('rememberedUser');
-          setUser(null);
-          console.log('No active session');
-        }
-      } catch (error) {
-        console.error('Auth check failed:', error);
-        localStorage.removeItem('auth_token');
-        localStorage.removeItem('rememberedUser');
-        setUser(null);
-      } finally {
-        setLoading(false);
+  // Get users from localStorage or initialize with demo users
+  const getUsers = () => {
+    const users = localStorage.getItem('users');
+    if (users) {
+      return JSON.parse(users);
+    }
+    // Initialize with demo users
+    const demoUsers = [
+      {
+        id: '1',
+        name: 'Alex Chen',
+        email: 'demo@neocheck.com',
+        password: 'demo123',
+        avatar: '🚀',
+        role: 'Productivity Enthusiast',
+        interests: ['productivity', 'fitness'],
+        createdAt: new Date().toISOString()
+      },
+      {
+        id: '2',
+        name: 'John Martinez',
+        email: 'john@example.com',
+        password: 'password123',
+        avatar: '💼',
+        role: 'Business Executive',
+        interests: ['work', 'productivity'],
+        createdAt: new Date().toISOString()
+      },
+      {
+        id: '3',
+        name: 'Jane Zhang',
+        email: 'jane@example.com',
+        password: 'password123',
+        avatar: '🎨',
+        role: 'Creative Director',
+        interests: ['wellness', 'social'],
+        createdAt: new Date().toISOString()
       }
-    };
+    ];
+    localStorage.setItem('users', JSON.stringify(demoUsers));
+    return demoUsers;
+  };
 
-    checkAuth();
+  // Check for saved session on mount
+  useEffect(() => {
+    const savedUser = localStorage.getItem('user');
+    const token = localStorage.getItem('auth_token');
+    
+    if (savedUser && token) {
+      try {
+        setUser(JSON.parse(savedUser));
+      } catch (error) {
+        console.error('Failed to restore session');
+        localStorage.removeItem('user');
+        localStorage.removeItem('auth_token');
+      }
+    }
+    setLoading(false);
   }, []);
 
   const login = async (email, password, rememberMe = false) => {
     setLoading(true);
     try {
+      // Simulate network delay
       await new Promise(resolve => setTimeout(resolve, 800));
       
-      const foundUser = users.find(u => u.email === email && u.password === password);
+      const users = getUsers();
+      const user = users.find(u => u.email === email && u.password === password);
       
-      if (!foundUser) {
+      if (!user) {
         throw new Error('Invalid email or password');
       }
 
-      const { password: _, ...userWithoutPassword } = foundUser;
+      // Remove password from user object
+      const { password: _, ...userWithoutPassword } = user;
       
-      const userHistory = getUserHistory(email);
+      setUser(userWithoutPassword);
       
-      const userData = {
-        ...userWithoutPassword,
-        history: userHistory.slice(0, 10)
-      };
+      // Save to localStorage
+      localStorage.setItem('user', JSON.stringify(userWithoutPassword));
+      localStorage.setItem('auth_token', 'demo-token-' + Date.now());
       
-      setUser(userData);
-      
-      // Set auth token
-      const token = 'demo-token-' + Date.now();
-      localStorage.setItem('auth_token', token);
-      
+      // Handle remember me
       if (rememberMe) {
-        localStorage.setItem('rememberedUser', JSON.stringify(userData));
-      } else {
-        localStorage.removeItem('rememberedUser');
+        localStorage.setItem('rememberedUser', JSON.stringify(userWithoutPassword));
       }
       
-      toast.success(`Welcome back, ${foundUser.name}! 🎉`);
-      return { success: true, user: userData };
+      toast.success(`Welcome back, ${user.name}! 🎉`);
+      return { success: true };
     } catch (error) {
       toast.error(error.message);
       return { success: false, error: error.message };
@@ -97,36 +115,41 @@ export const AuthProvider = ({ children }) => {
   const register = async (userData) => {
     setLoading(true);
     try {
+      // Simulate network delay
       await new Promise(resolve => setTimeout(resolve, 1000));
-
+      
+      const users = getUsers();
+      
+      // Check if user already exists
       const existingUser = users.find(u => u.email === userData.email);
       if (existingUser) {
-        throw new Error('User already exists');
+        throw new Error('User already exists with this email');
       }
 
+      // Create new user
       const newUser = {
         id: Date.now().toString(),
-        ...userData,
+        name: userData.name,
+        email: userData.email,
+        password: userData.password,
         avatar: getAvatarIcon(userData.name),
-        role: 'user',
+        role: 'New User',
+        interests: userData.interests || [],
         createdAt: new Date().toISOString(),
         preferences: {
           theme: 'light',
-          notifications: true,
-          language: 'en'
-        },
-        stats: {
-          totalCheckIns: 0,
-          currentStreak: 0,
-          longestStreak: 0,
-          achievements: []
+          notifications: true
         }
       };
 
-      setUsers([...users, newUser]);
+      // Add to users list
+      const updatedUsers = [...users, newUser];
+      localStorage.setItem('users', JSON.stringify(updatedUsers));
 
-      const { password, ...userWithoutPassword } = newUser;
+      // Log user in (remove password from stored user)
+      const { password: _, ...userWithoutPassword } = newUser;
       setUser(userWithoutPassword);
+      localStorage.setItem('user', JSON.stringify(userWithoutPassword));
       localStorage.setItem('auth_token', 'demo-token-' + Date.now());
 
       toast.success('Account created successfully! 🎉');
@@ -141,11 +164,13 @@ export const AuthProvider = ({ children }) => {
 
   const logout = () => {
     setUser(null);
+    localStorage.removeItem('user');
     localStorage.removeItem('auth_token');
     localStorage.removeItem('rememberedUser');
     toast.success('Logged out successfully');
   };
 
+  // Helper to get avatar icon based on name
   const getAvatarIcon = (name) => {
     const icons = ['👤', '👨', '👩', '🧑', '👱', '👴', '👵'];
     const index = name.length % icons.length;

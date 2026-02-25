@@ -1,6 +1,26 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Mail, Lock, LogIn, Github, Trophy, Zap, Users, TrendingUp, Award } from 'lucide-react';
+import { 
+  Mail, 
+  Lock, 
+  LogIn, 
+  Github, 
+  Chrome,
+  Sparkles,
+  Shield,
+  Clock,
+  Calendar,
+  Activity,
+  Award,
+  TrendingUp,
+  Users,
+  Star,
+  Zap,
+  Eye,
+  EyeOff,
+  CheckCircle,
+  ArrowRight
+} from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 
 const Login = () => {
@@ -14,21 +34,67 @@ const Login = () => {
   });
   
   const [errors, setErrors] = useState({});
-  const [recentUsers, setRecentUsers] = useState([]);
+  const [showPassword, setShowPassword] = useState(false);
+  const [activeDemo, setActiveDemo] = useState(null);
 
-  // Load recently used emails
-  useEffect(() => {
-    const recent = localStorage.getItem('recentEmails');
-    if (recent) {
-      setRecentUsers(JSON.parse(recent));
-    }
-  }, []);
-
-  // Demo accounts for quick login
+  // Demo accounts
   const demoAccounts = [
-    { email: 'demo@neocheck.com', password: 'demo123', name: 'Demo User', icon: '👤', color: '#4361ee' },
-    { email: 'john@example.com', password: 'password123', name: 'John Doe', icon: '👨‍💼', color: '#06d6a0' },
-    { email: 'jane@example.com', password: 'password123', name: 'Jane Smith', icon: '👩‍💼', color: '#ffb703' },
+    { 
+      email: 'demo@neocheck.com', 
+      password: 'demo123', 
+      name: 'Alex Chen', 
+      role: 'Productivity Enthusiast',
+      stats: '156 check-ins · 12 day streak',
+      color: '#4361ee',
+      gradient: 'linear-gradient(135deg, #4361ee, #4895ef)',
+      icon: '🚀'
+    },
+    { 
+      email: 'john@example.com', 
+      password: 'password123', 
+      name: 'John Martinez', 
+      role: 'Business Executive',
+      stats: '89 check-ins · 7 day streak',
+      color: '#06d6a0',
+      gradient: 'linear-gradient(135deg, #06d6a0, #4cc9f0)',
+      icon: '💼'
+    },
+    { 
+      email: 'jane@example.com', 
+      password: 'password123', 
+      name: 'Jane Zhang', 
+      role: 'Creative Director',
+      stats: '234 check-ins · 21 day streak',
+      color: '#f72585',
+      gradient: 'linear-gradient(135deg, #f72585, #b5179e)',
+      icon: '🎨'
+    },
+  ];
+
+  const features = [
+    { icon: <Activity size={18} />, text: 'Smart Tracking', color: '#4361ee' },
+    { icon: <Award size={18} />, text: 'Achievements', color: '#f72585' },
+    { icon: <TrendingUp size={18} />, text: 'Analytics', color: '#06d6a0' },
+    { icon: <Calendar size={18} />, text: 'Streaks', color: '#ffb703' },
+    { icon: <Shield size={18} />, text: 'Privacy', color: '#9d4edd' },
+    { icon: <Clock size={18} />, text: 'Real-time', color: '#4cc9f0' },
+  ];
+
+  const testimonials = [
+    {
+      quote: "This app has completely transformed how I manage my daily routine. The habit tracker is revolutionary!",
+      author: "Sarah Johnson",
+      role: "Productivity Coach",
+      avatar: "https://i.pravatar.cc/100?img=7",
+      rating: 5
+    },
+    {
+      quote: "Finally, an app that understands how I work. The analytics are incredibly insightful.",
+      author: "Michael Chen",
+      role: "Software Engineer",
+      avatar: "https://i.pravatar.cc/100?img=8",
+      rating: 5
+    }
   ];
 
   const validateForm = () => {
@@ -42,8 +108,6 @@ const Login = () => {
     
     if (!formData.password) {
       newErrors.password = 'Password is required';
-    } else if (formData.password.length < 6) {
-      newErrors.password = 'Password must be at least 6 characters';
     }
     
     setErrors(newErrors);
@@ -57,19 +121,21 @@ const Login = () => {
     
     const result = await login(formData.email, formData.password, formData.rememberMe);
     if (result.success) {
-      // Save email to recent list
-      const recent = [formData.email, ...recentUsers.filter(e => e !== formData.email)].slice(0, 3);
-      localStorage.setItem('recentEmails', JSON.stringify(recent));
       navigate('/dashboard');
     }
   };
 
-  const handleDemoLogin = async (email, password) => {
+  const handleDemoLogin = async (email, password, index) => {
+    setActiveDemo(index);
     setFormData({ email, password, rememberMe: true });
-    const result = await login(email, password, true);
-    if (result.success) {
-      navigate('/dashboard');
-    }
+    
+    setTimeout(async () => {
+      const result = await login(email, password, true);
+      if (result.success) {
+        navigate('/dashboard');
+      }
+      setActiveDemo(null);
+    }, 500);
   };
 
   const handleChange = (e) => {
@@ -79,298 +145,251 @@ const Login = () => {
       [name]: type === 'checkbox' ? checked : value 
     }));
     
-    // Clear error for this field
     if (errors[name]) {
       setErrors(prev => ({ ...prev, [name]: '' }));
     }
   };
 
-  const handleSocialLogin = (provider) => {
-    // Simulate social login with demo account
-    if (provider === 'Google') {
-      handleDemoLogin('john@example.com', 'password123');
-    } else if (provider === 'GitHub') {
-      handleDemoLogin('jane@example.com', 'password123');
-    }
-  };
-
   return (
-    <div className="auth-container">
-      <div className="auth-bg" />
-      
-      <div className="auth-split">
-        {/* Brand Side - Left Column */}
-        <div className="auth-brand">
-          <div className="brand-content">
-            <div className="brand-logo">
-              <Trophy size={32} />
-              <span>NEOCHECK</span>
+    <div className="auth-wrapper">
+      {/* Animated Background */}
+      <div className="auth-background">
+        <div className="gradient-orb orb-1"></div>
+        <div className="gradient-orb orb-2"></div>
+        <div className="gradient-orb orb-3"></div>
+        <div className="grid-overlay"></div>
+      </div>
+
+      <div className="auth-container">
+        {/* Left Side - Brand Showcase */}
+        <div className="auth-showcase">
+          <div className="showcase-content">
+            <div className="brand-header">
+              <div className="brand-logo">
+                <Zap size={32} />
+                <span>NEOCHECK</span>
+              </div>
+              <div className="brand-badge">
+                <span className="badge-pulse"></span>
+                Live • 50k+ users
+              </div>
             </div>
-            
-            <h1 className="brand-title">
-              Take Control of<br />Your Daily Life
+
+            <h1 className="showcase-title">
+              Master Your<br />
+              <span className="gradient-text">Daily Life</span>
             </h1>
-            
-            <p className="brand-description">
-              Join 10,000+ users who have transformed their productivity with our intelligent life management system.
+
+            <p className="showcase-description">
+              Join thousands of users who have transformed their productivity with our intelligent life management platform.
             </p>
 
-            {/* Stats Counter */}
-            <div style={{ 
-              display: 'grid', 
-              gridTemplateColumns: '1fr 1fr 1fr', 
-              gap: '1rem',
-              marginBottom: '2rem'
-            }}>
-              <div style={{ textAlign: 'center' }}>
-                <div style={{ fontSize: '1.5rem', fontWeight: 700 }}>10K+</div>
-                <div style={{ fontSize: '0.8rem', opacity: 0.9 }}>Active Users</div>
+            {/* Stats Grid */}
+            <div className="stats-grid-modern">
+              <div className="stat-card-modern">
+                <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #4361ee, #4895ef)' }}>
+                  <Users size={24} />
+                </div>
+                <div className="stat-info">
+                  <div className="stat-number">50K+</div>
+                  <div className="stat-label">Active Users</div>
+                </div>
               </div>
-              <div style={{ textAlign: 'center' }}>
-                <div style={{ fontSize: '1.5rem', fontWeight: 700 }}>50K+</div>
-                <div style={{ fontSize: '0.8rem', opacity: 0.9 }}>Tasks Done</div>
+              <div className="stat-card-modern">
+                <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #f72585, #b5179e)' }}>
+                  <Award size={24} />
+                </div>
+                <div className="stat-info">
+                  <div className="stat-number">100K+</div>
+                  <div className="stat-label">Tasks Done</div>
+                </div>
               </div>
-              <div style={{ textAlign: 'center' }}>
-                <div style={{ fontSize: '1.5rem', fontWeight: 700 }}>100K+</div>
-                <div style={{ fontSize: '0.8rem', opacity: 0.9 }}>Check-ins</div>
+              <div className="stat-card-modern">
+                <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #06d6a0, #4cc9f0)' }}>
+                  <TrendingUp size={24} />
+                </div>
+                <div className="stat-info">
+                  <div className="stat-number">1M+</div>
+                  <div className="stat-label">Check-ins</div>
+                </div>
               </div>
             </div>
 
-            <div className="brand-features">
-              <div className="feature-item">
-                <div className="feature-icon">
-                  <TrendingUp size={20} />
+            {/* Features Grid */}
+            <div className="features-grid-modern">
+              {features.map((feature, index) => (
+                <div key={index} className="feature-chip" style={{ borderColor: feature.color }}>
+                  <span className="feature-chip-icon" style={{ color: feature.color }}>
+                    {feature.icon}
+                  </span>
+                  <span className="feature-chip-text">{feature.text}</span>
                 </div>
-                <div className="feature-text">
-                  <h4>Smart Tracking</h4>
-                  <p>Automatically track your daily activities</p>
-                </div>
-              </div>
-              
-              <div className="feature-item">
-                <div className="feature-icon">
-                  <Award size={20} />
-                </div>
-                <div className="feature-text">
-                  <h4>Earn Achievements</h4>
-                  <p>Unlock badges as you build habits</p>
-                </div>
-              </div>
-              
-              <div className="feature-item">
-                <div className="feature-icon">
-                  <Users size={20} />
-                </div>
-                <div className="feature-text">
-                  <h4>Community Challenges</h4>
-                  <p>Compete with friends and stay motivated</p>
-                </div>
-              </div>
+              ))}
             </div>
-          </div>
 
-          {/* Testimonial */}
-          <div className="brand-testimonial">
-            <p className="testimonial-text">
-              "NEOCHECK has completely transformed how I manage my daily life. The habit tracker is a game-changer!"
-            </p>
-            <div className="testimonial-author">
-              <div className="author-avatar">
-                <img src="https://i.pravatar.cc/40?img=7" alt="Sarah" style={{ width: '100%', borderRadius: '50%' }} />
-              </div>
-              <div className="author-info">
-                <h5>Sarah Johnson</h5>
-                <p>Productivity Coach · 2,500+ check-ins</p>
-              </div>
+            {/* Testimonials */}
+            <div className="testimonials-slider">
+              {testimonials.map((testimonial, index) => (
+                <div key={index} className="testimonial-card-modern">
+                  <div className="testimonial-rating">
+                    {[...Array(testimonial.rating)].map((_, i) => (
+                      <Star key={i} size={16} fill="#ffb703" color="#ffb703" />
+                    ))}
+                  </div>
+                  <p className="testimonial-quote">"{testimonial.quote}"</p>
+                  <div className="testimonial-author">
+                    <img src={testimonial.avatar} alt={testimonial.author} />
+                    <div>
+                      <h5>{testimonial.author}</h5>
+                      <p>{testimonial.role}</p>
+                    </div>
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
         </div>
 
-        {/* Form Side - Right Column */}
-        <div className="auth-form-side">
-          <div className="auth-header">
-            <h2>Welcome Back! 👋</h2>
-            <p>Sign in to continue your journey</p>
-          </div>
+        {/* Right Side - Login Form */}
+        <div className="auth-form-container">
+          <div className="form-card">
+            <div className="form-header">
+              <h2>Welcome Back! 👋</h2>
+              <p>Sign in to continue your journey</p>
+            </div>
 
-          {/* Recent Users (Quick Access) */}
-          {recentUsers.length > 0 && (
-            <div style={{ marginBottom: '1.5rem' }}>
-              <p style={{ fontSize: '0.875rem', color: 'var(--text-light)', marginBottom: '0.5rem' }}>
-                Recent logins:
-              </p>
-              <div style={{ display: 'flex', gap: '0.5rem' }}>
-                {recentUsers.map((email, index) => (
+            {/* Social Login */}
+            <div className="social-login-modern">
+              <button className="social-btn-modern google">
+                <Chrome size={20} />
+                <span>Google</span>
+              </button>
+              <button className="social-btn-modern github">
+                <Github size={20} />
+                <span>GitHub</span>
+              </button>
+            </div>
+
+            <div className="divider-modern">
+              <span>or continue with</span>
+            </div>
+
+            {/* Demo Accounts */}
+            <div className="demo-accounts">
+              <div className="demo-label">
+                <Sparkles size={16} />
+                <span>Quick Demo Access</span>
+              </div>
+              <div className="demo-grid">
+                {demoAccounts.map((account, index) => (
                   <button
                     key={index}
-                    onClick={() => setFormData(prev => ({ ...prev, email }))}
-                    style={{
-                      padding: '0.5rem 1rem',
-                      background: 'var(--surface)',
-                      border: '2px solid var(--border)',
-                      borderRadius: '2rem',
-                      fontSize: '0.875rem',
-                      cursor: 'pointer',
-                      transition: 'all 0.2s',
-                      color: 'var(--text)'
-                    }}
-                    onMouseEnter={(e) => e.currentTarget.style.borderColor = 'var(--primary)'}
-                    onMouseLeave={(e) => e.currentTarget.style.borderColor = 'var(--border)'}
+                    className={`demo-account-card ${activeDemo === index ? 'active' : ''}`}
+                    onClick={() => handleDemoLogin(account.email, account.password, index)}
+                    style={{ borderColor: account.color }}
                   >
-                    {email}
+                    <div className="demo-account-avatar" style={{ background: account.gradient }}>
+                      {account.icon}
+                    </div>
+                    <div className="demo-account-info">
+                      <h4>{account.name}</h4>
+                      <p>{account.role}</p>
+                      <span className="demo-account-stats">{account.stats}</span>
+                    </div>
+                    {activeDemo === index ? (
+                      <div className="demo-loading">
+                        <div className="spinner-small"></div>
+                      </div>
+                    ) : (
+                      <ArrowRight size={18} className="demo-arrow" />
+                    )}
                   </button>
                 ))}
               </div>
             </div>
-          )}
 
-          {/* Social Login */}
-          <div className="social-login">
-            <button 
-              className="social-btn google"
-              onClick={() => handleSocialLogin('Google')}
-            >
-              <svg width="20" height="20" viewBox="0 0 24 24">
-                <path fill="#DB4437" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
-                <path fill="#4285F4" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
-                <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" />
-                <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" />
-              </svg>
-              Google
-            </button>
-            
-            <button 
-              className="social-btn github"
-              onClick={() => handleSocialLogin('GitHub')}
-            >
-              <Github size={20} />
-              GitHub
-            </button>
-          </div>
-
-          <div className="divider">
-            <span>or continue with email</span>
-          </div>
-
-          {/* Demo Login Cards */}
-          <div style={{ marginBottom: '2rem' }}>
-            <p style={{ 
-              fontSize: '0.875rem', 
-              color: 'var(--primary)', 
-              fontWeight: 600,
-              marginBottom: '0.75rem',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.5rem'
-            }}>
-              <Zap size={16} />
-              Quick Demo Access
-            </p>
-            <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
-              {demoAccounts.map((account, index) => (
-                <button
-                  key={index}
-                  className="demo-btn"
-                  onClick={() => handleDemoLogin(account.email, account.password)}
-                  style={{
-                    flex: 1,
-                    minWidth: '120px',
-                    padding: '0.75rem',
-                    border: '2px solid',
-                    borderColor: account.color,
-                    borderRadius: 'var(--radius-sm)',
-                    background: 'transparent',
-                    color: account.color,
-                    fontWeight: 500,
-                    cursor: 'pointer',
-                    transition: 'all 0.2s',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '0.5rem'
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.background = account.color;
-                    e.currentTarget.style.color = 'white';
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.background = 'transparent';
-                    e.currentTarget.style.color = account.color;
-                  }}
-                >
-                  <span>{account.icon}</span>
-                  <span>{account.name}</span>
-                </button>
-              ))}
+            <div className="divider-modern">
+              <span>or sign in with email</span>
             </div>
-          </div>
 
-          {/* Login Form */}
-          <form onSubmit={handleSubmit} className="auth-form">
-            <div className="input-wrapper">
-              <Mail className="input-icon" size={20} />
-              <input
-                type="email"
-                name="email"
-                className={`input-field ${errors.email ? 'error' : ''}`}
-                placeholder="Email address"
-                value={formData.email}
-                onChange={handleChange}
-              />
-            </div>
-            {errors.email && <div className="error-message">{errors.email}</div>}
-
-            <div className="input-wrapper">
-              <Lock className="input-icon" size={20} />
-              <input
-                type="password"
-                name="password"
-                className={`input-field ${errors.password ? 'error' : ''}`}
-                placeholder="Password"
-                value={formData.password}
-                onChange={handleChange}
-              />
-            </div>
-            {errors.password && <div className="error-message">{errors.password}</div>}
-
-            <div className="form-options">
-              <label className="checkbox-label">
+            {/* Login Form */}
+            <form onSubmit={handleSubmit} className="auth-form-modern">
+              <div className="input-group-modern">
+                <Mail className="input-icon" size={20} />
                 <input
-                  type="checkbox"
-                  name="rememberMe"
-                  checked={formData.rememberMe}
+                  type="email"
+                  name="email"
+                  placeholder="Email address"
+                  value={formData.email}
                   onChange={handleChange}
+                  className={errors.email ? 'error' : ''}
                 />
-                <span>Remember me for 30 days</span>
-              </label>
-              <Link to="/forgot-password" className="forgot-link">
-                Forgot password?
-              </Link>
+                {formData.email && !errors.email && (
+                  <CheckCircle size={18} className="input-success" />
+                )}
+              </div>
+              {errors.email && <div className="error-message-modern">{errors.email}</div>}
+
+              <div className="input-group-modern">
+                <Lock className="input-icon" size={20} />
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  name="password"
+                  placeholder="Password"
+                  value={formData.password}
+                  onChange={handleChange}
+                  className={errors.password ? 'error' : ''}
+                />
+                <button
+                  type="button"
+                  className="password-toggle-modern"
+                  onClick={() => setShowPassword(!showPassword)}
+                >
+                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
+              </div>
+              {errors.password && <div className="error-message-modern">{errors.password}</div>}
+
+              <div className="form-options-modern">
+                <label className="checkbox-modern">
+                  <input
+                    type="checkbox"
+                    name="rememberMe"
+                    checked={formData.rememberMe}
+                    onChange={handleChange}
+                  />
+                  <span className="checkbox-custom"></span>
+                  <span className="checkbox-label">Keep me signed in</span>
+                </label>
+                <Link to="/forgot-password" className="forgot-link-modern">
+                  Forgot password?
+                </Link>
+              </div>
+
+              <button 
+                type="submit" 
+                className={`submit-btn-modern ${loading ? 'loading' : ''}`}
+                disabled={loading}
+              >
+                {loading ? (
+                  <div className="spinner"></div>
+                ) : (
+                  <>
+                    <LogIn size={20} />
+                    Sign In
+                  </>
+                )}
+              </button>
+            </form>
+
+            <div className="form-footer">
+              <p>
+                New to NEOCHECK? <Link to="/register">Create free account →</Link>
+              </p>
+              <p className="terms-text">
+                By continuing, you agree to our Terms of Service and Privacy Policy
+              </p>
             </div>
-
-            <button 
-              type="submit" 
-              className={`auth-btn ${loading ? 'loading' : ''}`}
-              disabled={loading}
-            >
-              {loading ? (
-                'Signing in...'
-              ) : (
-                <>
-                  <LogIn size={20} />
-                  Sign In
-                </>
-              )}
-            </button>
-          </form>
-
-          <div className="auth-footer">
-            <p>
-              Don't have an account? <Link to="/register">Create free account</Link>
-            </p>
-            <p style={{ fontSize: '0.8rem', marginTop: '1rem', opacity: 0.7 }}>
-              By signing in, you agree to our Terms and Privacy Policy
-            </p>
           </div>
         </div>
       </div>

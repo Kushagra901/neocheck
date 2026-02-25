@@ -1,224 +1,259 @@
 import React, { useState } from 'react';
-import { 
-  LineChart, Line, BarChart, Bar, PieChart, Pie, Cell,
-  XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer 
-} from 'recharts';
-import { BarChart3, TrendingUp, Calendar, Award, Download } from 'lucide-react';
-import Achievements from '../components/Achievements';
-import WeeklyChallenge from '../components/WeeklyChallenge';
-import { showToast } from '../utils/toast';
-
-const COLORS = ['#4361ee', '#06d6a0', '#ffb703', '#ef476f', '#4cc9f0', '#fb8b24'];
+import {
+  BarChart3,
+  TrendingUp,
+  Calendar,
+  Award,
+  Download,
+  Activity,
+  MapPin,
+  Clock,
+  Users,
+  Target,
+  Zap
+} from 'lucide-react';
 
 const Analytics = ({ history, tasks, habits }) => {
-  const [timeRange, setTimeRange] = useState('week'); // week, month, year
+  const [timeRange, setTimeRange] = useState('week');
 
-  // Calculate stats
-  const totalCheckIns = history.length;
-  const uniqueLocations = [...new Set(history.map(h => h.location))].length;
-  const completedTasks = tasks.filter(t => t.completed).length;
-  const activeHabits = habits.filter(h => h.streak > 0).length;
+  // Mock data for charts
+  const weeklyData = [
+    { day: 'Mon', checkIns: 4, tasks: 3, habits: 2 },
+    { day: 'Tue', checkIns: 6, tasks: 5, habits: 2 },
+    { day: 'Wed', checkIns: 8, tasks: 7, habits: 3 },
+    { day: 'Thu', checkIns: 5, tasks: 4, habits: 2 },
+    { day: 'Fri', checkIns: 7, tasks: 6, habits: 3 },
+    { day: 'Sat', checkIns: 3, tasks: 2, habits: 1 },
+    { day: 'Sun', checkIns: 2, tasks: 1, habits: 1 },
+  ];
 
-  // Prepare weekly data
-  const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-  const weeklyData = days.map(day => {
-    const count = history.filter(item => {
-      const itemDay = new Date(item.timestamp).getDay();
-      return days[itemDay] === day;
-    }).length;
-    return { day, count };
-  });
+  const locations = [
+    { name: 'Home', count: 45, color: '#4361ee' },
+    { name: 'Office', count: 32, color: '#06d6a0' },
+    { name: 'Gym', count: 18, color: '#ef476f' },
+    { name: 'Coffee Shop', count: 12, color: '#ffb703' },
+    { name: 'Meeting Room', count: 8, color: '#9d4edd' },
+  ];
 
-  // Category distribution
-  const categoryCount = {};
-  history.forEach(item => {
-    categoryCount[item.location] = (categoryCount[item.location] || 0) + 1;
-  });
-  
-  const categoryData = Object.entries(categoryCount)
-    .map(([name, value]) => ({ name, value }))
-    .sort((a, b) => b.value - a.value)
-    .slice(0, 5);
-
-  // Calculate achievements
-  const achievements = {
-    earlyBird: history.some(item => new Date(item.timestamp).getHours() < 8),
-    marathoner: history.length > 100,
-    streak30: false, // Calculate based on streak
-    workaholic: tasks.filter(t => t.completed).length > 50,
-    fitness: habits.some(h => h.category === 'fitness' && h.streak > 7),
+  const stats = {
+    totalCheckIns: 156,
+    uniqueLocations: 8,
+    completedTasks: 45,
+    activeHabits: 4,
+    totalHours: 187.5,
+    avgProductivity: 78,
+    bestDay: 'Wednesday',
+    bestTime: '10:00 AM'
   };
 
-  const exportData = () => {
-    const data = {
-      history,
-      tasks,
-      habits,
-      exportDate: new Date().toISOString()
-    };
-    
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `neocheck-export-${new Date().toISOString().split('T')[0]}.json`;
-    a.click();
-    
-    showToast.success('Data exported successfully!');
-  };
+  const maxCheckIns = Math.max(...weeklyData.map(d => d.checkIns));
 
   return (
     <div className="page">
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
+      {/* Header */}
+      <div className="analytics-header">
         <div>
-          <h1 style={{ fontSize: '2rem', marginBottom: '0.5rem' }}>Analytics</h1>
-          <p style={{ color: 'var(--text-light)' }}>Track your progress and insights</p>
+          <h1 className="tasks-title">Analytics</h1>
+          <p className="tasks-subtitle">Track your progress and insights</p>
         </div>
-        <button className="btn btn-outline" onClick={exportData}>
+        <button className="export-btn">
           <Download size={20} />
-          Export Data
+          Export Report
         </button>
       </div>
 
-      {/* Time Range Selector */}
-      <div className="filter-tabs" style={{ marginBottom: '2rem' }}>
+      {/* Time Range Tabs */}
+      <div className="time-range-tabs">
         <button 
-          className={`filter-tab ${timeRange === 'week' ? 'active' : ''}`}
+          className={`time-tab ${timeRange === 'week' ? 'active' : ''}`}
           onClick={() => setTimeRange('week')}
         >
           Week
         </button>
         <button 
-          className={`filter-tab ${timeRange === 'month' ? 'active' : ''}`}
+          className={`time-tab ${timeRange === 'month' ? 'active' : ''}`}
           onClick={() => setTimeRange('month')}
         >
           Month
         </button>
         <button 
-          className={`filter-tab ${timeRange === 'year' ? 'active' : ''}`}
+          className={`time-tab ${timeRange === 'year' ? 'active' : ''}`}
           onClick={() => setTimeRange('year')}
         >
           Year
         </button>
       </div>
 
-      {/* Stats Grid */}
-      <div className="stats-grid" style={{ marginBottom: '2rem' }}>
-        <div className="stat-card">
-          <BarChart3 size={24} style={{ color: 'var(--primary)', marginBottom: '0.5rem' }} />
-          <div className="stat-value">{totalCheckIns}</div>
-          <div className="stat-label">Total Check-ins</div>
-        </div>
-        <div className="stat-card">
-          <TrendingUp size={24} style={{ color: 'var(--success)', marginBottom: '0.5rem' }} />
-          <div className="stat-value">{uniqueLocations}</div>
-          <div className="stat-label">Places Visited</div>
-        </div>
-        <div className="stat-card">
-          <Calendar size={24} style={{ color: 'var(--warning)', marginBottom: '0.5rem' }} />
-          <div className="stat-value">{completedTasks}</div>
-          <div className="stat-label">Tasks Done</div>
-        </div>
-        <div className="stat-card">
-          <Award size={24} style={{ color: 'var(--secondary)', marginBottom: '0.5rem' }} />
-          <div className="stat-value">{activeHabits}</div>
-          <div className="stat-label">Active Habits</div>
-        </div>
-      </div>
-
-      {/* Charts */}
-      <div className="card" style={{ marginBottom: '2rem' }}>
-        <h3 className="card-title">Weekly Activity</h3>
-        <div className="chart-container">
-          <ResponsiveContainer width="100%" height={300}>
-            <LineChart data={weeklyData}>
-              <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
-              <XAxis dataKey="day" stroke="var(--text-light)" />
-              <YAxis stroke="var(--text-light)" />
-              <Tooltip 
-                contentStyle={{ 
-                  background: 'var(--surface)', 
-                  border: '1px solid var(--border)',
-                  borderRadius: 'var(--radius-sm)'
-                }}
-              />
-              <Line 
-                type="monotone" 
-                dataKey="count" 
-                stroke="var(--primary)" 
-                strokeWidth={2}
-                dot={{ fill: 'var(--primary)' }}
-              />
-            </LineChart>
-          </ResponsiveContainer>
-        </div>
-      </div>
-
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '2rem' }}>
-        {/* Category Distribution */}
-        <div className="card">
-          <h3 className="card-title">Top Locations</h3>
-          <div className="chart-container">
-            <ResponsiveContainer width="100%" height={250}>
-              <PieChart>
-                <Pie
-                  data={categoryData}
-                  cx="50%"
-                  cy="50%"
-                  labelLine={false}
-                  outerRadius={80}
-                  fill="#8884d8"
-                  dataKey="value"
-                  label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
-                >
-                  {categoryData.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                  ))}
-                </Pie>
-                <Tooltip />
-              </PieChart>
-            </ResponsiveContainer>
+      {/* Stats Overview */}
+      <div className="stats-overview">
+        <div className="stat-card-large">
+          <div className="stat-icon-large">
+            <Activity size={24} />
+          </div>
+          <div className="stat-content">
+            <span className="stat-main">{stats.totalCheckIns}</span>
+            <span className="stat-secondary">Total Check-ins</span>
           </div>
         </div>
 
-        {/* Productivity Score */}
-        <div className="card">
-          <h3 className="card-title">Productivity Score</h3>
-          <div style={{ textAlign: 'center', padding: '1rem 0' }}>
-            <div style={{ 
-              fontSize: '4rem', 
-              fontWeight: 700, 
-              color: 'var(--primary)',
-              marginBottom: '1rem'
-            }}>
-              {Math.min(100, Math.round((completedTasks / 10) * 100))}%
+        <div className="stat-card-large">
+          <div className="stat-icon-large">
+            <MapPin size={24} />
+          </div>
+          <div className="stat-content">
+            <span className="stat-main">{stats.uniqueLocations}</span>
+            <span className="stat-secondary">Places Visited</span>
+          </div>
+        </div>
+
+        <div className="stat-card-large">
+          <div className="stat-icon-large">
+            <Target size={24} />
+          </div>
+          <div className="stat-content">
+            <span className="stat-main">{stats.completedTasks}</span>
+            <span className="stat-secondary">Tasks Done</span>
+          </div>
+        </div>
+
+        <div className="stat-card-large">
+          <div className="stat-icon-large">
+            <Award size={24} />
+          </div>
+          <div className="stat-content">
+            <span className="stat-main">{stats.activeHabits}</span>
+            <span className="stat-secondary">Active Habits</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Charts Grid */}
+      <div className="charts-grid">
+        <div className="chart-card">
+          <h3 className="chart-title">
+            <BarChart3 size={20} />
+            Weekly Activity
+          </h3>
+          <div className="chart-container">
+            <div style={{ display: 'flex', height: '250px', alignItems: 'flex-end', gap: '1rem' }}>
+              {weeklyData.map(day => (
+                <div key={day.day} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.5rem' }}>
+                  <div style={{ 
+                    height: `${(day.checkIns / maxCheckIns) * 200}px`, 
+                    width: '100%',
+                    background: 'linear-gradient(180deg, var(--primary), var(--secondary))',
+                    borderRadius: 'var(--radius-sm)',
+                    minHeight: '4px'
+                  }} />
+                  <span style={{ fontSize: '0.875rem', color: 'var(--text-light)' }}>{day.day}</span>
+                  <span style={{ fontSize: '0.875rem', fontWeight: 600 }}>{day.checkIns}</span>
+                </div>
+              ))}
             </div>
-            <p style={{ color: 'var(--text-light)' }}>
-              You're more productive than {Math.round(Math.random() * 30 + 50)}% of users
-            </p>
-            
-            <div style={{ marginTop: '2rem' }}>
-              <h4>Quick Stats</h4>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginTop: '1rem' }}>
-                <div>
-                  <div style={{ fontSize: '1.5rem', fontWeight: 600 }}>{tasks.length}</div>
-                  <div style={{ fontSize: '0.875rem', color: 'var(--text-light)' }}>Total Tasks</div>
+          </div>
+        </div>
+
+        <div className="chart-card">
+          <h3 className="chart-title">
+            <TrendingUp size={20} />
+            Top Locations
+          </h3>
+          <div className="chart-container">
+            {locations.map(loc => (
+              <div key={loc.name} style={{ marginBottom: '1rem' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
+                  <span>{loc.name}</span>
+                  <span style={{ fontWeight: 600 }}>{loc.count}</span>
                 </div>
-                <div>
-                  <div style={{ fontSize: '1.5rem', fontWeight: 600 }}>{habits.length}</div>
-                  <div style={{ fontSize: '0.875rem', color: 'var(--text-light)' }}>Total Habits</div>
+                <div style={{ height: '8px', background: 'var(--surface-2)', borderRadius: '4px', overflow: 'hidden' }}>
+                  <div style={{ 
+                    width: `${(loc.count / 50) * 100}%`, 
+                    height: '100%', 
+                    background: loc.color,
+                    borderRadius: '4px'
+                  }} />
                 </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Insights Grid */}
+      <div className="insights-grid">
+        <div className="insight-card">
+          <div className="insight-header">
+            <div className="insight-icon">
+              <Clock size={20} />
+            </div>
+            <h3 className="insight-title">Peak Productivity</h3>
+          </div>
+          <div style={{ padding: '1rem 0' }}>
+            <div style={{ fontSize: '2rem', fontWeight: 700, color: 'var(--primary)' }}>
+              {stats.bestTime}
+            </div>
+            <div style={{ color: 'var(--text-light)', marginTop: '0.5rem' }}>
+              You're most productive at {stats.bestTime}
+            </div>
+            <div style={{ marginTop: '1rem', display: 'flex', gap: '1rem' }}>
+              <div>
+                <div style={{ fontSize: '1.25rem', fontWeight: 600 }}>{stats.bestDay}</div>
+                <div style={{ fontSize: '0.875rem', color: 'var(--text-light)' }}>Best Day</div>
+              </div>
+              <div>
+                <div style={{ fontSize: '1.25rem', fontWeight: 600 }}>{stats.avgProductivity}%</div>
+                <div style={{ fontSize: '0.875rem', color: 'var(--text-light)' }}>Avg Score</div>
               </div>
             </div>
           </div>
         </div>
+
+        <div className="insight-card">
+          <div className="insight-header">
+            <div className="insight-icon">
+              <Zap size={20} />
+            </div>
+            <h3 className="insight-title">Productivity Score</h3>
+          </div>
+          <div className="productivity-score">
+            <div className="score-circle">
+              <svg width="150" height="150" viewBox="0 0 150 150">
+                <circle
+                  cx="75"
+                  cy="75"
+                  r="70"
+                  fill="none"
+                  stroke="var(--surface-2)"
+                  strokeWidth="10"
+                />
+                <circle
+                  cx="75"
+                  cy="75"
+                  r="70"
+                  fill="none"
+                  stroke="url(#gradient)"
+                  strokeWidth="10"
+                  strokeDasharray={`${2 * Math.PI * 70}`}
+                  strokeDashoffset={`${2 * Math.PI * 70 * (1 - stats.avgProductivity / 100)}`}
+                  strokeLinecap="round"
+                  transform="rotate(-90 75 75)"
+                />
+                <defs>
+                  <linearGradient id="gradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stopColor="#4361ee" />
+                    <stop offset="100%" stopColor="#4cc9f0" />
+                  </linearGradient>
+                </defs>
+              </svg>
+              <div className="score-value">{stats.avgProductivity}%</div>
+            </div>
+            <div className="score-label">Overall Productivity</div>
+            <div className="score-message">
+              You're more productive than 78% of users!
+            </div>
+          </div>
+        </div>
       </div>
-
-      {/* Weekly Challenge */}
-      <WeeklyChallenge history={history} />
-
-      {/* Achievements */}
-      <Achievements stats={achievements} />
     </div>
   );
 };
